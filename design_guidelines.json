@@ -1,0 +1,117 @@
+{
+  "theme": "dark",
+  "archetype": "Archetype 7: Electric & Neon (Cyber-Noir)",
+  "design_philosophy": "High-end, professional forensic analysis tool for music producers. Embraces a 'Cyber-Noir' aesthetic with deep navy and charcoal backgrounds, high-contrast white text, and piercing neon cyan accents. Relies heavily on glassmorphism for a sophisticated, layered UI, avoiding flat or cheap-looking surfaces. Data is presented with precision using a monospace font to emphasize the 'forensic' nature of the tool.",
+  "colors": {
+    "background": {
+      "base": "#0B0F19",
+      "surface": "#12182B",
+      "charcoal": "#1A2035"
+    },
+    "foreground": {
+      "primary": "#FFFFFF",
+      "secondary": "#94A3B8",
+      "muted": "#64748B"
+    },
+    "primary": {
+      "DEFAULT": "#00F0FF",
+      "hover": "#33F3FF",
+      "glow": "rgba(0, 240, 255, 0.4)"
+    },
+    "accent": {
+      "danger": "#FF2A5F",
+      "success": "#00FF9D"
+    },
+    "border": {
+      "default": "rgba(255, 255, 255, 0.08)",
+      "highlight": "rgba(0, 240, 255, 0.3)"
+    }
+  },
+  "typography": {
+    "font_families": {
+      "heading": "Chivo, sans-serif",
+      "body": "IBM Plex Sans, sans-serif",
+      "monospace": "JetBrains Mono, monospace"
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl font-black tracking-tighter text-white",
+      "h2": "text-2xl sm:text-3xl font-bold tracking-tight text-white",
+      "h3": "text-xl sm:text-2xl font-bold tracking-tight text-white",
+      "h4": "text-lg font-semibold tracking-tight text-slate-200",
+      "body": "text-base leading-relaxed text-slate-300",
+      "data_label": "text-xs font-mono uppercase tracking-[0.2em] text-slate-400",
+      "data_value": "text-2xl sm:text-3xl font-mono font-medium text-cyan-400"
+    }
+  },
+  "surfaces": {
+    "glass_panel": "bg-[#12182B]/60 backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4)]",
+    "glass_panel_hover": "hover:bg-[#12182B]/80 hover:border-cyan-400/30 hover:shadow-[0_8px_32px_rgba(0,240,255,0.1)] transition-all duration-300",
+    "scanner_zone": "bg-gradient-to-b from-[#12182B]/40 to-[#0B0F19]/40 border-2 border-dashed border-cyan-400/40 hover:border-cyan-400 hover:bg-[#12182B]/60 transition-all duration-300 rounded-2xl relative overflow-hidden",
+    "neon_glow": "drop-shadow-[0_0_12px_rgba(0,240,255,0.6)]"
+  },
+  "layout_and_spacing": {
+    "container_padding": "p-6 md:p-8",
+    "grid_system": {
+      "base": "grid grid-cols-1 md:grid-cols-4 lg:grid-cols-12 gap-6",
+      "hero_span": "col-span-full lg:col-span-12",
+      "viz_span": "col-span-full lg:col-span-8",
+      "cards_span": "col-span-full lg:col-span-4",
+      "history_span": "col-span-full lg:col-span-12"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-cyan-500 hover:bg-cyan-400 text-[#0B0F19] font-bold py-3 px-6 rounded-lg shadow-[0_0_15px_rgba(0,240,255,0.4)] hover:shadow-[0_0_25px_rgba(0,240,255,0.6)] transition-all duration-300",
+      "secondary": "bg-white/5 hover:bg-white/10 text-white border border-white/10 py-3 px-6 rounded-lg transition-all duration-300",
+      "ghost": "text-slate-400 hover:text-cyan-400 hover:bg-cyan-400/10 py-2 px-4 rounded-lg transition-all"
+    },
+    "inputs": {
+      "text": "bg-[#0B0F19]/80 border border-white/10 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-white rounded-lg px-4 py-3 w-full font-mono text-sm placeholder:text-slate-500 outline-none transition-all"
+    },
+    "visualizers": {
+      "authenticity_meter": "Circular SVG gauge, neon cyan stroke for the value, dark stroke for the background, animated stroke-dasharray. Large monospace percentage in the center.",
+      "waveform": "Series of vertical bars (rectangles in SVG or divs), heights randomized or mapped to mock audio data. Highlight specific bars in #FF2A5F (danger/AI artifact) and the rest in #00F0FF (cyan)."
+    }
+  },
+  "animation_and_interaction": {
+    "hover_states": "All interactive elements must have a color shift and slight scale or glow increase on hover.",
+    "page_load": "Staggered fade-up for main dashboard components using framer-motion.",
+    "meter_fill": "Animate the circular gauge from 0 to target score over 2 seconds with an ease-out curve."
+  },
+  "media_urls": {
+    "history_thumbnails": [
+      {
+        "url": "https://images.unsplash.com/photo-1633373513172-05e929f98e8b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwzfHxlbGVjdHJvbmljJTIwbXVzaWMlMjBhbGJ1bSUyMGNvdmVyfGVufDB8fHx8MTc3NjEwMzgwN3ww&ixlib=rb-4.1.0&q=85",
+        "category": "album_art",
+        "description": "Electric art sign"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1771795530885-2536b7c131d9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHw0fHxlbGVjdHJvbmljJTIwbXVzaWMlMjBhbGJ1bSUyMGNvdmVyfGVufDB8fHx8MTc3NjEwMzgwN3ww&ixlib=rb-4.1.0&q=85",
+        "category": "album_art",
+        "description": "Abstract green and white wavy pattern"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1703115015343-81b498a8c080?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwxfHxlbGVjdHJvbmljJTIwbXVzaWMlMjBhbGJ1bSUyMGNvdmVyfGVufDB8fHx8MTc3NjEwMzgwN3ww&ixlib=rb-4.1.0&q=85",
+        "category": "album_art",
+        "description": "Sound bar abstract"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Implement the 'Robot Songs' (RS) logo purely using typography: A heavy, italicized 'RS' with a cyan drop shadow.",
+    "Set the global background to the deep navy/charcoal gradient: `bg-gradient-to-br from-[#0B0F19] to-[#1A2035] min-h-screen text-white`.",
+    "The Hero Scanner section should use `surfaces.scanner_zone` with a prominent 'Drag & Drop Audio File' message and an Icon (e.g., UploadCloud from lucide-react) pulsing softly.",
+    "Below the drag zone, provide an OR separator, followed by a URL input using `components.inputs.text` and an 'Analyze' button using `components.buttons.primary`.",
+    "For the Data Breakdown Cards, use a 2x2 grid on desktop. Apply `surfaces.glass_panel` to each card. Use the monospace font for the large numeric values (e.g., '98%', 'High'). Add small lucide-react icons for each (Mic for Vocal Purity, Cpu for Instrumental Logic, Activity for Spectral Consistency, ShieldCheck for Confidence Score).",
+    "The Authenticity Meter should be a prominent SVG circular gauge. Center text should read the score (e.g., '94.2%') in monospace. Use framer-motion to animate the stroke-dashoffset.",
+    "The Waveform Visualizer should be a custom component rendering vertical bars. Simulate AI artifact detection by coloring a specific segment (e.g., bars 20 to 25 out of 50) with the accent.danger color (#FF2A5F) and adding a label 'Artifact Detected'.",
+    "The Project History table should use `surfaces.glass_panel`. Map over mock data and use the `history_thumbnails` for the track images. The table should have columns: Track Name/Image, Date, Authenticity Score, and Action (Download Certificate button using `components.buttons.ghost`).",
+    "Ensure all interactive elements have `data-testid` attributes."
+  ],
+  "dependencies_to_install": [
+    "framer-motion",
+    "lucide-react",
+    "clsx",
+    "tailwind-merge"
+  ]
+}
