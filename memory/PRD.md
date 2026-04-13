@@ -35,7 +35,18 @@ Build a high-end, professional AI Music Authenticity & Forensic Analysis Dashboa
 - 4 data breakdown cards with color-coded scores
 - Project History table with certificate download (.txt)
 - Mobile responsive layout
-- All tests passing (100% backend, frontend, integration, mobile)
+- **Real DSP Forensic Analysis via librosa (Feb 2026):**
+  - MFCC Stability Analysis (formant variance detection)
+  - Biological Friction Test (Jitter & Shimmer)
+  - Breath & Silence Detection (room ambience vs generated silence)
+  - Neural Haze scanning (16k-22kHz mel-spectrogram artifacts)
+  - Lossy Codec Analysis (banding, hard cutoff, multi-pass detection)
+  - Prosody & Emotional Drift (pitch variation, energy drift, tempo regularity)
+  - Detection Triggers system with severity levels
+  - Overall Forensic Confidence scoring (weighted component analysis)
+  - Real waveform envelope extraction from audio data
+  - Collapsible forensic detail panels with per-coefficient MFCC visualization
+- All tests passing (100% backend, frontend, integration, DSP)
 
 ## Prioritized Backlog
 - P1: Audio waveform rendering from actual file data (currently simulated)
