@@ -5,6 +5,7 @@ import { AuthenticityMeter } from './components/AuthenticityMeter';
 import { WaveformVisualizer } from './components/WaveformVisualizer';
 import { DataCard } from './components/DataCard';
 import { ProjectHistory } from './components/ProjectHistory';
+import { ForensicDetails } from './components/ForensicDetails';
 import { Mic, Cpu, Activity, ShieldCheck, Fingerprint } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -69,7 +70,19 @@ function App() {
                 data-testid="analysis-summary"
               >
                 <div className="flex-1">
-                  <p className="text-sm font-semibold text-white">{analysisResult.track_name}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold text-white">{analysisResult.track_name}</p>
+                    {analysisResult.dsp_analyzed && (
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--success)]/10 text-[var(--success)] border border-[var(--success)]/20">
+                        DSP Analyzed
+                      </span>
+                    )}
+                    {!analysisResult.dsp_analyzed && (
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-500/10 text-slate-400 border border-slate-500/20">
+                        AI Only
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-slate-400 mt-1 leading-relaxed">{analysisResult.summary}</p>
                 </div>
                 <div className="font-mono text-xs text-slate-500">
@@ -127,6 +140,13 @@ function App() {
                   </div>
                 </div>
               </div>
+
+              {/* Forensic DSP Details (only for file uploads) */}
+              {analysisResult.forensic_detail && (
+                <div className="mt-6">
+                  <ForensicDetails forensicDetail={analysisResult.forensic_detail} />
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

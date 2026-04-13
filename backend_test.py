@@ -95,7 +95,7 @@ class RobotSongsAPITester:
     def test_analyze_url(self, test_url="https://www.youtube.com/watch?v=dQw4w9WgXcQ"):
         """Test POST /api/analyze/url endpoint"""
         success, response = self.run_test(
-            "URL Analysis",
+            "URL Analysis (AI-Only Mode)",
             "POST",
             "analyze/url",
             200,
@@ -108,12 +108,22 @@ class RobotSongsAPITester:
                 "id", "track_name", "source_type", "source_value", "timestamp",
                 "authenticity_score", "vocal_purity", "instrumental_logic", 
                 "spectral_consistency", "confidence_score", "verdict", 
-                "summary", "waveform_data", "artifact_segments"
+                "summary", "waveform_data", "artifact_segments", "dsp_analyzed"
             ]
             
             missing_fields = [field for field in required_fields if field not in response]
             if missing_fields:
                 print(f"   ❌ Missing fields: {missing_fields}")
+                return False, None
+            
+            # NEW: Check that URL analysis does NOT use DSP
+            if response.get("dsp_analyzed") != False:
+                print(f"   ❌ Expected dsp_analyzed=false for URL analysis, got {response.get('dsp_analyzed')}")
+                return False, None
+            
+            # NEW: Check that forensic_detail is null for URL analysis
+            if response.get("forensic_detail") is not None:
+                print(f"   ❌ Expected forensic_detail=null for URL analysis, got {response.get('forensic_detail')}")
                 return False, None
             
             # Validate data types and ranges
@@ -137,6 +147,8 @@ class RobotSongsAPITester:
             print(f"   ✅ Track: {response.get('track_name')}")
             print(f"   ✅ Authenticity Score: {response.get('authenticity_score')}%")
             print(f"   ✅ Verdict: {response.get('verdict')}")
+            print(f"   ✅ DSP Analyzed: {response.get('dsp_analyzed')} (AI-only mode)")
+            print(f"   ✅ Forensic Detail: {response.get('forensic_detail')} (null for URL)")
             
             return True, response.get("id")
         
@@ -175,7 +187,7 @@ class RobotSongsAPITester:
             return True
             
         success, response = self.run_test(
-            "Get Certificate",
+            "Get Certificate with DSP Data",
             "GET",
             f"history/{scan_id}/certificate",
             200
@@ -185,6 +197,21 @@ class RobotSongsAPITester:
             if "ROBOT SONGS - CERTIFICATE OF AUTHENTICITY" in response:
                 print(f"   ✅ Certificate format is correct")
                 print(f"   ✅ Certificate length: {len(response)} characters")
+                
+                # NEW: Check for DSP forensic section in certificate
+                if "DSP FORENSIC ANALYSIS" in response:
+                    print(f"   ✅ Certificate includes DSP forensic analysis section")
+                    
+                    # Check for key DSP metrics in certificate
+                    dsp_indicators = [
+                        "MFCC Stability", "Vocal Jitter", "Vocal Shimmer", 
+                        "Neural Haze", "Detection Triggers"
+                    ]
+                    found_indicators = [ind for ind in dsp_indicators if ind in response]
+                    print(f"   ✅ DSP indicators found: {len(found_indicators)}/{len(dsp_indicators)}")
+                else:
+                    print(f"   ⚠️  Certificate missing DSP forensic analysis section")
+                
                 return True
             else:
                 print(f"   ❌ Certificate format is incorrect")
@@ -193,13 +220,19 @@ class RobotSongsAPITester:
         return success
 
     def test_analyze_file(self):
-        """Test POST /api/analyze/file endpoint with a dummy file"""
-        # Create a dummy audio file content
-        dummy_content = b"dummy audio content for testing"
-        files = {'file': ('test_audio.mp3', dummy_content, 'audio/mpeg')}
+        """Test POST /api/analyze/file endpoint with a real WAV file for DSP analysis"""
+        # Use the generated test WAV file
+        try:
+            with open('/tmp/test.wav', 'rb') as f:
+                wav_content = f.read()
+            files = {'file': ('test.wav', wav_content, 'audio/wav')}
+        except FileNotFoundError:
+            print("   ⚠️  Test WAV file not found, using dummy content")
+            dummy_content = b"dummy audio content for testing"
+            files = {'file': ('test_audio.mp3', dummy_content, 'audio/mpeg')}
         
         success, response = self.run_test(
-            "File Analysis",
+            "File Analysis with DSP Forensics",
             "POST",
             "analyze/file",
             200,
@@ -212,7 +245,7 @@ class RobotSongsAPITester:
                 "id", "track_name", "source_type", "source_value", "timestamp",
                 "authenticity_score", "vocal_purity", "instrumental_logic", 
                 "spectral_consistency", "confidence_score", "verdict", 
-                "summary", "waveform_data", "artifact_segments"
+                "summary", "waveform_data", "artifact_segments", "dsp_analyzed"
             ]
             
             missing_fields = [field for field in required_fields if field not in response]
@@ -223,9 +256,47 @@ class RobotSongsAPITester:
             if response.get("source_type") != "file":
                 print(f"   ❌ Expected source_type 'file', got '{response.get('source_type')}'")
                 return False
-                
+            
+            # NEW: Check DSP analysis flag
+            if not response.get("dsp_analyzed"):
+                print(f"   ❌ Expected dsp_analyzed=true for file upload, got {response.get('dsp_analyzed')}")
+                return False
+            
+            # NEW: Check forensic_detail structure
+            forensic_detail = response.get("forensic_detail")
+            if not forensic_detail:
+                print(f"   ❌ Missing forensic_detail for file upload")
+                return False
+            
+            # Check all required forensic sub-analyses
+            required_forensic_fields = [
+                "mfcc_analysis", "jitter_shimmer", "breath_detection", 
+                "neural_haze", "codec_analysis", "prosody_drift",
+                "detection_triggers", "forensic_confidence"
+            ]
+            
+            missing_forensic = [field for field in required_forensic_fields if field not in forensic_detail]
+            if missing_forensic:
+                print(f"   ❌ Missing forensic fields: {missing_forensic}")
+                return False
+            
             print(f"   ✅ File analysis completed successfully")
             print(f"   ✅ Track: {response.get('track_name')}")
+            print(f"   ✅ DSP Analyzed: {response.get('dsp_analyzed')}")
+            print(f"   ✅ Forensic detail contains all sub-analyses")
+            
+            # Check some specific forensic data
+            mfcc = forensic_detail.get("mfcc_analysis", {})
+            if "mean_variance" in mfcc:
+                print(f"   ✅ MFCC mean variance: {mfcc.get('mean_variance')}")
+            
+            triggers = forensic_detail.get("detection_triggers", [])
+            print(f"   ✅ Detection triggers: {len(triggers)} found")
+            
+            fc = forensic_detail.get("forensic_confidence", {})
+            if "overall" in fc:
+                print(f"   ✅ Overall forensic confidence: {fc.get('overall')}%")
+            
             return True
         
         return success

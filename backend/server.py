@@ -12,6 +12,8 @@ import uuid
 from datetime import datetime, timezone
 import asyncio
 import random
+import json as json_module
+from audio_forensics import analyze_audio_bytes
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -51,12 +53,10 @@ class AnalyzeURLRequest(BaseModel):
     url: str
 
 # --- Helper: AI Analysis ---
-async def run_ai_analysis(track_name: str, source_type: str, source_value: str) -> dict:
+async def run_ai_analysis(track_name: str, source_type: str, source_value: str, dsp_results: dict = None) -> dict:
     session_id = str(uuid.uuid4())
-    chat = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=session_id,
-        system_message="""You are a forensic AI music analyst. Given a track name and source, generate a detailed authenticity analysis. 
+
+    system_prompt = """You are a forensic AI music analyst. Given a track name, source, and optionally real DSP analysis data, generate a detailed authenticity analysis.
 Return ONLY valid JSON with these exact keys (no markdown, no code blocks):
 {
   "authenticity_score": <float 0-100>,
@@ -65,14 +65,59 @@ Return ONLY valid JSON with these exact keys (no markdown, no code blocks):
   "spectral_consistency": <float 0-100>,
   "confidence_score": <float 0-100>,
   "verdict": "<Human-Verified|AI-Generated|Mixed Content|Likely Human|Likely AI>",
-  "summary": "<2-3 sentence forensic summary>",
+  "summary": "<2-3 sentence forensic summary incorporating DSP findings if provided>",
   "artifact_segments": ["<time range like 0:32-0:45>", ...]
 }
-Be creative but realistic. Scores should be varied and interesting."""
+If DSP data is provided, base your scores and verdict heavily on the actual signal analysis results. Be precise and technical."""
+
+    chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=session_id,
+        system_message=system_prompt
     ).with_model("openai", "gpt-5.2")
 
+    dsp_context = ""
+    if dsp_results and "error" not in dsp_results:
+        # Build a summary of DSP findings for the LLM
+        triggers = dsp_results.get("detection_triggers", [])
+        forensic = dsp_results.get("forensic_confidence", {})
+        mfcc = dsp_results.get("mfcc_analysis", {})
+        js = dsp_results.get("jitter_shimmer", {})
+        breath = dsp_results.get("breath_detection", {})
+        haze = dsp_results.get("neural_haze", {})
+        codec = dsp_results.get("codec_analysis", {})
+        prosody = dsp_results.get("prosody_drift", {})
+
+        dsp_context = f"""
+
+REAL DSP ANALYSIS DATA (base your verdict on this):
+- Duration: {dsp_results.get('duration_seconds', 0)}s
+- Vocals detected: {dsp_results.get('has_vocals', False)}
+- Overall forensic confidence (human-likeness): {forensic.get('overall', 50)}%
+
+MFCC Analysis: {mfcc.get('interpretation', 'N/A')}
+  Mean variance: {mfcc.get('mean_variance', 0)}, Suspiciously stable: {mfcc.get('is_suspiciously_stable', False)}
+
+Biological Friction (Jitter/Shimmer): {js.get('interpretation', 'N/A')}
+  Jitter: {js.get('jitter_percent', 0)}%, Shimmer: {js.get('shimmer_percent', 0)}%
+
+Breath Detection: {breath.get('interpretation', 'N/A')}
+  Noise floor: {breath.get('avg_gap_noise_floor_db', 0)} dB, Generated silence suspected: {breath.get('generated_silence_suspected', False)}
+
+Neural Haze (16k-22kHz): {haze.get('interpretation', 'N/A')}
+  High-band energy: {haze.get('high_band_energy_db', 0)} dB, Haze detected: {haze.get('neural_haze_detected', False)}
+
+Lossy Codec: {codec.get('interpretation', 'N/A')}
+  Banding: {codec.get('banding_score', 0)}%, Multi-pass: {codec.get('multi_pass_suspected', False)}
+
+Prosody Drift: {prosody.get('interpretation', 'N/A')}
+  Emotional range: {prosody.get('emotional_range_score', 0)}, BPM: {prosody.get('estimated_bpm', 0)}
+
+Detection Triggers: {[t['trigger'] + ' (' + t['severity'] + ')' for t in triggers]}
+"""
+
     user_message = UserMessage(
-        text=f"Analyze this track for AI-generated content:\nTrack: {track_name}\nSource: {source_type} - {source_value}\n\nProvide your forensic analysis."
+        text=f"Analyze this track for AI-generated content:\nTrack: {track_name}\nSource: {source_type} - {source_value}{dsp_context}\n\nProvide your forensic analysis."
     )
 
     try:
@@ -139,11 +184,37 @@ async def root():
 @api_router.post("/analyze/file")
 async def analyze_file(file: UploadFile = File(...)):
     track_name = file.filename or "Unknown Track"
-    # Read file in memory (don't persist)
-    await file.read()
+    # Read file in memory for DSP analysis
+    audio_bytes = await file.read()
 
-    analysis = await run_ai_analysis(track_name, "file", track_name)
-    waveform = generate_waveform_data(analysis.get("artifact_segments", []))
+    # Run real DSP forensic analysis
+    loop = asyncio.get_event_loop()
+    dsp_results = await loop.run_in_executor(None, analyze_audio_bytes, audio_bytes)
+
+    # Run AI analysis with DSP context
+    analysis = await run_ai_analysis(track_name, "file", track_name, dsp_results)
+
+    # Use real waveform if available, else generate
+    if dsp_results and "real_waveform" in dsp_results:
+        waveform = dsp_results["real_waveform"]
+    else:
+        waveform = generate_waveform_data(analysis.get("artifact_segments", []))
+
+    # Build forensic detail from DSP
+    forensic_detail = None
+    if dsp_results and "error" not in dsp_results:
+        forensic_detail = {
+            "duration_seconds": dsp_results.get("duration_seconds", 0),
+            "has_vocals": dsp_results.get("has_vocals", False),
+            "mfcc_analysis": dsp_results.get("mfcc_analysis", {}),
+            "jitter_shimmer": dsp_results.get("jitter_shimmer", {}),
+            "breath_detection": dsp_results.get("breath_detection", {}),
+            "neural_haze": dsp_results.get("neural_haze", {}),
+            "codec_analysis": dsp_results.get("codec_analysis", {}),
+            "prosody_drift": dsp_results.get("prosody_drift", {}),
+            "detection_triggers": dsp_results.get("detection_triggers", []),
+            "forensic_confidence": dsp_results.get("forensic_confidence", {}),
+        }
 
     result = {
         "id": str(uuid.uuid4()),
@@ -159,7 +230,9 @@ async def analyze_file(file: UploadFile = File(...)):
         "verdict": analysis.get("verdict", "Mixed Content"),
         "summary": analysis.get("summary", "Analysis complete."),
         "waveform_data": waveform,
-        "artifact_segments": analysis.get("artifact_segments", [])
+        "artifact_segments": analysis.get("artifact_segments", []),
+        "forensic_detail": forensic_detail,
+        "dsp_analyzed": forensic_detail is not None,
     }
 
     await db.scans.insert_one({**result})
@@ -196,7 +269,9 @@ async def analyze_url(request: AnalyzeURLRequest):
         "verdict": analysis.get("verdict", "Mixed Content"),
         "summary": analysis.get("summary", "Analysis complete."),
         "waveform_data": waveform,
-        "artifact_segments": analysis.get("artifact_segments", [])
+        "artifact_segments": analysis.get("artifact_segments", []),
+        "forensic_detail": None,
+        "dsp_analyzed": False,
     }
 
     await db.scans.insert_one({**result})
@@ -216,34 +291,69 @@ async def get_certificate(scan_id: str):
     if not scan:
         return PlainTextResponse("Scan not found", status_code=404)
 
+    dsp_section = ""
+    fd = scan.get("forensic_detail")
+    if fd:
+        triggers = fd.get("detection_triggers", [])
+        trigger_lines = "\n".join([f"  - {t['trigger']} ({t['severity'].upper()}): {t['detail']}" for t in triggers]) or "  No triggers fired."
+        js = fd.get("jitter_shimmer", {})
+        mfcc = fd.get("mfcc_analysis", {})
+        breath = fd.get("breath_detection", {})
+        haze = fd.get("neural_haze", {})
+        codec = fd.get("codec_analysis", {})
+        prosody = fd.get("prosody_drift", {})
+        fc = fd.get("forensic_confidence", {})
+
+        dsp_section = f"""
+  ─── DSP FORENSIC ANALYSIS ───
+
+  Audio Duration:        {fd.get('duration_seconds', 0)}s
+  Vocals Detected:       {fd.get('has_vocals', False)}
+  Forensic Confidence:   {fc.get('overall', 0)}% (human-likeness)
+
+  MFCC Stability:        Variance={mfcc.get('mean_variance', 0)}, Stable={mfcc.get('is_suspiciously_stable', 'N/A')}
+  Vocal Jitter:          {js.get('jitter_percent', 0)}% (threshold: {0.8}%)
+  Vocal Shimmer:         {js.get('shimmer_percent', 0)}% (threshold: {1.5}%)
+  Bio Friction Score:    {js.get('biological_friction_score', 0)}
+  Breath Noise Floor:    {breath.get('avg_gap_noise_floor_db', 0)} dB
+  Neural Haze (16-22kHz):{haze.get('high_band_energy_db', 0)} dB, Detected: {haze.get('neural_haze_detected', False)}
+  Codec Integrity:       {codec.get('codec_integrity_score', 0)}%
+  Emotional Range:       {prosody.get('emotional_range_score', 0)}
+  Estimated BPM:         {prosody.get('estimated_bpm', 0)}
+
+  Detection Triggers:
+{trigger_lines}
+"""
+
     cert = f"""
 ╔══════════════════════════════════════════════════════════╗
 ║          ROBOT SONGS - CERTIFICATE OF AUTHENTICITY       ║
 ╠══════════════════════════════════════════════════════════╣
 ║                                                          ║
-║  Track:       {scan['track_name']:<42} ║
-║  Scan ID:     {scan['id']:<42} ║
-║  Date:        {scan['timestamp'][:19]:<42} ║
-║                                                          ║
-║  ─── FORENSIC ANALYSIS RESULTS ───                       ║
-║                                                          ║
-║  Authenticity Score:    {str(scan['authenticity_score']) + '%':<33} ║
-║  Vocal Purity:          {str(scan['vocal_purity']) + '%':<33} ║
-║  Instrumental Logic:    {str(scan['instrumental_logic']) + '%':<33} ║
-║  Spectral Consistency:  {str(scan['spectral_consistency']) + '%':<33} ║
-║  Confidence Score:      {str(scan['confidence_score']) + '%':<33} ║
-║                                                          ║
-║  Verdict: {scan['verdict']:<46} ║
-║                                                          ║
-║  Summary:                                                ║
-║  {scan['summary'][:56]:<56} ║
-║                                                          ║
-║  Artifact Segments: {', '.join(scan.get('artifact_segments', [])):<36} ║
-║                                                          ║
+  Track:       {scan['track_name']}
+  Scan ID:     {scan['id']}
+  Date:        {scan['timestamp'][:19]}
+  DSP Analyzed:{scan.get('dsp_analyzed', False)}
+
+  ─── AI ANALYSIS RESULTS ───
+
+  Authenticity Score:    {scan['authenticity_score']}%
+  Vocal Purity:          {scan['vocal_purity']}%
+  Instrumental Logic:    {scan['instrumental_logic']}%
+  Spectral Consistency:  {scan['spectral_consistency']}%
+  Confidence Score:      {scan['confidence_score']}%
+
+  Verdict: {scan['verdict']}
+
+  Summary:
+  {scan['summary']}
+
+  Artifact Segments: {', '.join(scan.get('artifact_segments', []))}
+{dsp_section}
 ╚══════════════════════════════════════════════════════════╝
 
 This certificate was generated by Robot Songs AI Forensic Analysis Engine.
-Powered by GPT-5.2 | Analysis ID: {scan['id']}
+Powered by GPT-5.2 + Librosa DSP | Analysis ID: {scan['id']}
 """
     return PlainTextResponse(
         content=cert,
